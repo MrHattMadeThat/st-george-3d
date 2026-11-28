@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>St. George · The Granite Coast</title>
-  <meta name="description" content="Explore St. George, New Brunswick: an illustrated 3D landscape of the Granite Town years, 1874–76: quarries, tramway, river, falls and wharf." />
+  <title>St. George · A River Town</title>
+  <meta name="description" content="Explore the history of St. George, New Brunswick, from the landing of Peter Clinch to the granite trade." />
   <link rel="stylesheet" href="/src/style.css" />
   <link rel="stylesheet" href="/src/overhaul.css" />
 </head>
@@ -12,8 +12,8 @@
   <div id="stage" aria-label="3D map of St. George and area"></div>
 
   <header id="masthead">
-    <a class="brand" href="?nowelcome" aria-label="St. George home"><span class="brand-mark">SG</span><span>ST. GEORGE<small>THE GRANITE COAST</small></span></a>
-    <p class="era-control">Granite Town <strong>1874–76</strong></p>
+    <a class="brand" href="?" aria-label="Choose a St. George era"><span class="brand-mark">SG</span><span>ST. GEORGE<small>THE GRANITE COAST</small></span></a>
+    <a class="era-control" href="?">Choose era · <strong>Granite Town, 1874–76</strong></a>
     <button type="button" id="btn-home">↗ <span>Overview</span></button>
   </header>
   <div id="view-title"><span class="eyebrow">EXPLORE THE GRANITE COAST</span><h2 id="view-name">A town shaped by stone.</h2><p id="view-description">From the quarry ledges to the Bay of Fundy.</p></div>
@@ -230,6 +230,7 @@
     <form method="dialog"><button>Close</button></form>
   </dialog>
 
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/src/entry.js"></script>
 </body>
 </html>
+

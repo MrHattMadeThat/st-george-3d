@@ -1,0 +1,31 @@
+body.atlas { height:auto; min-height:100vh; overflow:auto; background:#f5f2e7; color:#213f39; }
+.atlas-head { min-height:76px; padding:16px clamp(20px,5vw,80px); border-bottom:1px solid #c9cebf; display:flex; justify-content:space-between; align-items:center; }
+.atlas-head>a:last-child:not(.brand), .atlas-copy a { color:inherit; }
+.atlas-layout { max-width:1600px; margin:auto; padding:clamp(32px,7vh,100px) clamp(20px,5vw,80px); display:grid; grid-template-columns:minmax(320px,.83fr) minmax(0,1.17fr); gap:clamp(28px,5vw,90px); align-items:center; }
+.atlas-date,.era-tile small { font:700 .72rem/1.5 system-ui; text-transform:uppercase; letter-spacing:.14em; color:#884832; }
+.atlas-date span { color:#58695e; white-space:nowrap; }
+.atlas-copy h1 { font:normal clamp(2.5rem,4.6vw,5rem)/1.01 Georgia,serif; letter-spacing:-.045em; margin:.35em 0; }
+.atlas-intro,.atlas-reading { font:normal 1.14rem/1.6 Georgia,serif; }
+.era-tile { display:grid; gap:.33rem; padding:1.2rem 0; text-decoration:none; border-top:1px solid #bac4b4; }
+.era-tile strong { font:normal clamp(1.35rem,2vw,2rem) Georgia,serif; }
+.era-tile b { float:right; font-family:system-ui; font-weight:400; }
+.era-tile span,.river-plate figcaption,.atlas-copy details { line-height:1.5; font-size:.9rem; color:#4e6358; }
+.era-tile:hover strong { color:#934a35; }
+.river-plate { margin:0; }
+.river-plate canvas { display:block; width:100%; border:1px solid #aab9a4; border-radius:52% 52% 2px 2px / 16% 16% 2px 2px; }
+.river-plate figcaption { padding:.8em 0; border-bottom:1px solid #c4ccbc; }
+.atlas-actions,.atlas-options { display:flex; gap:.6em; }
+.atlas-options { flex-direction:column; }
+.atlas-actions { flex-wrap:wrap; margin-top:1.6rem; }
+.atlas-copy button,.atlas-copy .forward { border:1px solid #778e7f; border-radius:5px; padding:.7rem 1rem; color:#213f39; background:#fcfaf2; text-align:left; cursor:pointer; text-decoration:none; }
+.atlas-copy .forward,.atlas-options [aria-pressed=true] { color:white; background:#315c50; }
+.atlas-copy button:disabled { opacity:.5; cursor:default; }
+.atlas-question { font:normal 1.35rem/1.4 Georgia; }
+.atlas-copy summary { cursor:pointer; }
+.answer-note { line-height:1.5; }
+@media(max-width:820px) {
+  .atlas-layout { display:flex; flex-direction:column; align-items:stretch; gap:18px; padding-top:20px; }
+  .river-plate { order:-1; }
+  .river-plate canvas { height:clamp(125px,23vh,220px); object-fit:cover; }
+  .atlas-head { min-height:60px; }
+}

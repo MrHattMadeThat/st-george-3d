@@ -1,4 +1,8 @@
-# St. George, 1874–76: a landscape stage
+# St. George through time
+
+The opening menu offers two eras. **Clinch and the lower falls** pairs five illustrated readings with comprehension questions, from the November 1783 landing through the naming of the town and the transition to granite. Each reading names its sources from the St George History archive. **The Granite Town years** opens the 3D landscape and The Stone’s Journey. Use `?era=clinch` or `?era=granite` to open either era directly.
+
+## St. George, 1874–76: a landscape stage
 
 A cartoon 3D model of the land around St. George, New Brunswick, in the Granite Town
 years. It's built as a **stage for short animations** about the granite trade: quarry → canal →
@@ -222,3 +226,4 @@ around it.
 - Map data © OpenStreetMap contributors, ODbL. The credit is shown on screen and must stay
   visible in anything published or recorded from this.
 - Elevation: AWS Terrain Tiles (Mapzen), drawn from Natural Resources Canada and other public sources.
+
