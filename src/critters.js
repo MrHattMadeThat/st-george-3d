@@ -20,6 +20,19 @@ const C = (r0, r1, h, x = 0, y = 0, z = 0, seg = 6) => new THREE.CylinderGeometr
 
 // kind: body parts, where the legs hang (x, z) and how long they are, colours
 const KINDS = {
+  moose: { leg: 1.05, stride: 2.1, legs: [[0.23,0.62],[-0.23,0.62],[0.23,-0.62],[-0.23,-0.62]], colors: ['#594538'],
+    build(g, col, dark, toon) {
+      g.add(part(E(1, 0.43, 0.5, 1.05, 0, 1.38, 0), col, toon),
+        part(E(1, 0.37, 0.52, 0.54, 0, 1.67, 0.52), col, toon));
+      const head = new THREE.Group(); head.position.set(0,1.88,0.83); g.add(head);
+      head.add(part(E(1,0.21,0.24,0.44,0,-0.05,0.21), col,toon),
+        part(E(1,0.17,0.19,0.24,0,-0.19,0.52),dark,toon),
+        part(E(1,0.09,0.2,0.1,0,-0.32,0.15),dark,toon));
+      for (const s of [-1,1]) {
+        head.add(part(E(1,0.1,0.18,0.07).rotateZ(-s*0.7).translate(s*0.22,0.18,0),col,toon));
+      }
+      return { head };
+    } },
   dog: { leg: 0.36, stride: 0.55, legs: [[0.1, 0.24], [-0.1, 0.24], [0.1, -0.24], [-0.1, -0.24]], colors: ['#7a5230', '#2b2522', '#c9a36b', '#e8e0d0'],
     build(g, col, dark, toon) {
       g.add(part(E(0.2, 0.9, 0.9, 1.9, 0, 0.5, 0), col, toon));

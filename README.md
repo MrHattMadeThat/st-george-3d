@@ -1,6 +1,6 @@
 # St. George through time
 
-The opening menu offers two eras. **Clinch and the lower falls** pairs five illustrated readings with comprehension questions, from the November 1783 landing through the naming of the town and the transition to granite. Each reading names its sources from the St George History archive. **The Granite Town years** opens the 3D landscape and The Stone’s Journey. Use `?era=clinch` or `?era=granite` to open either era directly.
+The opening menu offers two eras. **Clinch and the lower falls** pairs six readings and comprehension questions with animated scenes on the same 3D terrain as the granite journey, from the November 1783 landing through the naming of the town and the transition to granite. Each reading names its sources from the St George History archive. **The Granite Town years** opens the 3D landscape and The Stone’s Journey. Use `?era=clinch` or `?era=granite` to open either era directly.
 
 ## St. George, 1874–76: a landscape stage
 

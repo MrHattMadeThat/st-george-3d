@@ -10,7 +10,7 @@
 // When the journey isn't playing, its props and crews wait at their places as part of the scene.
 import * as THREE from 'three';
 import { buildEncounters } from './encounters.js';
-import { quarryLanding } from './landings.js';
+import { basinBerth, quarryLanding } from './landings.js';
 import { CARTOON } from './people.js';
 
 const MARTIN = 'Martin (2013), The Granite Industry of Southwestern New Brunswick';
@@ -258,7 +258,7 @@ export function buildJourney({ scene, camera, controls, data, world, life, critt
   // The wharf: the schooner lies alongside the end of the main wharf.
   const W = S.wharf;
   const wdir = [Math.sin(W.rot), Math.cos(W.rot)], wside = [wdir[1], -wdir[0]];
-  const berth = [W.x + wdir[0] * W.length * 0.7 + wside[0] * 12, W.z + wdir[1] * W.length * 0.7 + wside[1] * 12];
+  const berth = basinBerth(W);
   const sea = R.schooner;
   let k0 = 0;
   sea.forEach((p, k) => { if (Math.hypot(p[0] - berth[0], p[1] - berth[1]) < Math.hypot(sea[k0][0] - berth[0], sea[k0][1] - berth[1])) k0 = k; });

@@ -4,13 +4,13 @@ const lumber = 'M. Eulalia O’Halloran, “St. George Lumbering Industry” (19
 export const stops = [
   {
     date: '10 November 1783', title: 'A landing before winter', scene: 'landing',
-    caption: 'A vessel puts the party ashore on the tidal Magaguadavic. The landing site is uncertain.',
+    caption: 'St. George Basin, below the falls. The vessel anchors where the granite schooner will later load for Boston.',
     reading: 'The Magaguadavic ran through Peskotomuhkati homeland long before Lieutenant Peter Clinch arrived. After the American Revolution, Clinch led a party of disbanded soldiers from Fort Cumberland. They waited so long for a vessel that it was November when they finally came ashore. Snow fell that night as Clinch slept outdoors.',
     source: patrick + ' and ' + grearson,
-    note: 'Patrick recalled what his father and other settlers had told him. His letter says “mouth” of the river. Grearson identifies two possible meanings, the basin below the falls or the estuary at Midjic Point.',
-    question: 'What can we place most precisely from Patrick’s account?',
-    options: ['The spot where the vessel anchored', 'The date the party came ashore', 'The route each family took inland'], answer: 1,
-    why: 'Patrick gives 10 November 1783. His description of the river mouth leaves the exact spot open.'
+    note: 'Patrick recalled what his father and other settlers had told him. This reconstruction chooses the basin below the falls. His letter says “mouth” of the river. Grearson identifies two possible meanings, the basin below the falls or the estuary at Midjic Point.',
+    question: 'Why did the party face snow almost as soon as it landed?',
+    options: ['They chose to wait for the river to freeze.', 'A long wait for transport delayed their arrival until November.', 'They had already spent the winter at the falls.'], answer: 1,
+    why: 'Waiting for a vessel left little time to find shelter before the first snowfall.'
   },
   {
     date: 'Winter 1783–84 · spring 1784', title: 'Returning to the falls', scene: 'return',
@@ -30,8 +30,17 @@ export const stops = [
     why: 'Clearing took labour, and families could still be unsure which piece of land they would receive.'
   },
   {
+    date: 'The early settlement winters', title: 'Moose in the deep snow', scene: 'winter',
+    caption: 'On the snowy ground above the basin, two settlers on snowshoes follow a moose.',
+    reading: 'Once government provisions ran out, families had to find more of their own food. Patrick Clinch remembered winters when moose meat helped feed the settlement. He described people on snowshoes pursuing moose through deep snow. Some also took hides and tallow. He wrote that the heavy hunting was followed by a winter when people saw no moose at all.',
+    source: patrick, note: 'Patrick describes these winters without giving a year or naming a particular hunter. The pursuit here illustrates his account.',
+    question: 'What change did Patrick remember after several seasons of heavy hunting?',
+    options: ['Moose became hard to find.', 'Families stopped needing winter food.', 'The government resumed its deliveries.'], answer: 0,
+    why: 'Patrick contrasted the earlier abundance of moose with their disappearance the following winter.'
+  },
+  {
     date: '1786–90', title: 'How a town name travelled', scene: 'towns',
-    caption: 'Letang Peninsula → the falls. The two settlements are shown side by side for comparison.',
+    caption: 'Visit the original St. George on the Letang Peninsula and Magaguadavic at the falls.',
     reading: 'In 1786 surveyors laid out a different town on the Letang Peninsula, opposite Fry’s Island. This was the place then called St. George. It had 128 town lots and 25 garden lots. Grearson relates that a forest fire destroyed it in 1790. Some survivors moved to the settlement by the falls and brought their town’s name with them.',
     source: grearson, question: 'How does Grearson explain the name St. George at the falls?',
     options: ['Clinch named the landing place on his first night.', 'People from the burned peninsula town carried the name there.', 'The first granite company chose the name.'], answer: 1,

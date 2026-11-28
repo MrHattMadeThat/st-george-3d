@@ -29,3 +29,20 @@ body.atlas { height:auto; min-height:100vh; overflow:auto; background:#f5f2e7; c
   .river-plate canvas { height:clamp(125px,23vh,220px); object-fit:cover; }
   .atlas-head { min-height:60px; }
 }
+.settlement .atlas-layout { max-width:none; padding:0; gap:0; grid-template-columns:minmax(305px, min(34vw,510px)) minmax(0,1fr); align-items:stretch; }
+.settlement .atlas-copy { padding:clamp(20px,3vw,48px); align-self:center; }
+.settlement .atlas-copy h1 { font-size:clamp(2.1rem,3.5vw,3.9rem); }
+.settlement .river-plate { position:relative; height:calc(100dvh - 77px); min-height:420px; background:#d2e4e4; }
+.settlement .river-plate canvas { width:100%; height:100%; border:0; border-radius:0; touch-action:none; }
+.settlement .river-plate figcaption { position:absolute; left:14px; right:14px; bottom:12px; padding:8px 12px; width:fit-content; background:#fffaf0ec; border-radius:4px; pointer-events:none; }
+.scene-tools { position:absolute; inset:12px 12px auto; display:flex; flex-wrap:wrap; align-items:center; gap:5px; pointer-events:none; }
+.scene-tools button { pointer-events:auto; background:#fffcf1ee; color:#244739; border:1px solid #8b9d8b; padding:7px 10px; border-radius:5px; cursor:pointer; }
+.scene-tools [aria-pressed=true] { background:#315c50; color:white; }
+@media(max-width:820px) {
+  .settlement .atlas-layout { display:flex; }
+  .settlement .river-plate { height:44dvh; min-height:245px; }
+  .settlement .river-plate figcaption { font-size:.76rem; bottom:6px; }
+  .settlement .atlas-copy { padding:12px 20px 28px; width:100%; }
+  .scene-tools { inset:6px 6px auto; }
+  .scene-tools button { font-size:.8rem; }
+}

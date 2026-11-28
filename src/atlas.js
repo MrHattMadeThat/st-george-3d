@@ -2,8 +2,8 @@ import './atlas.css';
 import { stops } from './clinch.js';
 import { drawRiver } from './river-illustration.js';
 
-export function openAtlas(lesson) {
-  document.body.className = 'atlas';
+export async function openAtlas(lesson) {
+  document.body.className = lesson ? 'atlas settlement' : 'atlas';
   const url = new URL(location.href);
   const link = (era) => {
     const query = new URLSearchParams();
@@ -30,8 +30,8 @@ export function openAtlas(lesson) {
     }
     requestAnimationFrame(paint);
   }
-  requestAnimationFrame(paint);
   if (!lesson) {
+    requestAnimationFrame(paint);
     copy.innerHTML = `<p class="atlas-date">History of the Magaguadavic</p><h1>A river town<br>through time</h1>
       <p class="atlas-intro">Choose an era to explore St. George.</p>
       <a class="era-tile" href="${link('clinch')}"><small>1783–1790 · Settlement</small><strong>Clinch and the lower falls <b>→</b></strong><span>Follow the landing, the first winter and the journey of a town’s name.</span></a>
@@ -40,9 +40,44 @@ export function openAtlas(lesson) {
     return;
   }
   document.title = 'Clinch and the lower falls · St. George';
+  copy.innerHTML = '<p role="status">Opening the 3D basin…</p>';
+  let world;
+  try {
+    const { buildSettlement } = await import('./settlement.js');
+    world = await buildSettlement(canvas);
+  } catch (error) {
+    console.error(error);
+    copy.innerHTML = '<p role="alert">The 3D landscape could not open. Check that WebGL is available, then reload the chapter.</p><button>Try again</button>';
+    copy.querySelector('button').onclick = () => location.reload();
+    return;
+  }
+  canvas.setAttribute('aria-label','3D landscape. Drag to orbit, pinch or scroll to zoom.');
+  canvas.removeAttribute('aria-hidden');
+  const tools = document.createElement('div');
+  tools.className = 'scene-tools';
+  tools.innerHTML = `<button data-pause></button><button data-replay>Replay scene</button>
+    <span class="settlement-sites" hidden><button data-site="peninsula">St. George · peninsula</button><button data-site="falls">Magaguadavic · falls</button></span>`;
+  caption.before(tools);
+  const pause = tools.querySelector('[data-pause]');
+  const syncPause = () => { pause.textContent = world.paused ? 'Play scene' : 'Pause scene'; };
+  syncPause();
+  function visit(site) {
+    world.visit(site);
+    tools.querySelectorAll('[data-site]').forEach(b => b.setAttribute('aria-pressed', b.dataset.site === site));
+  }
+  tools.onclick = event => {
+    if (event.target === pause) world.toggle();
+    else if (event.target.hasAttribute('data-replay')) world.replay();
+    else if (event.target.dataset.site) visit(event.target.dataset.site);
+    syncPause();
+  };
   function render(focus = false) {
     const stop = stops[index];
-    if (stage !== stop.scene) { stage = stop.scene; start = performance.now(); last = -Infinity; }
+    if (stage !== stop.scene) {
+      stage = stop.scene; world.setStage(stage);
+      tools.querySelector('.settlement-sites').hidden = stage !== 'towns';
+      if (stage === 'towns') visit('peninsula');
+    }
     caption.textContent = stop.caption;
     const selected = answers.get(index), correct = selected === stop.answer;
     copy.innerHTML = `<p class="atlas-date">${stop.date} <span>· ${index+1} of ${stops.length}</span></p>

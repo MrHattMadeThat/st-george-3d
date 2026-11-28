@@ -13,7 +13,7 @@ import { buildStructures, makeProps } from './structures.js';
 const SEABED_FLOOR = -60;
 const BASE = -80;
 
-export function buildWorld(data, { scene, quality = 'medium', exag = 2.5 }) {
+export function buildWorld(data, { scene, quality = 'medium', exag = 2.5, settlement = false }) {
   const { meta, height, water, paint, masks, town } = data;
   const T = meta.town;
   const townRect = new THREE.Vector4(T.x0, T.z0, T.x1, T.z1);
@@ -37,7 +37,8 @@ export function buildWorld(data, { scene, quality = 'medium', exag = 2.5 }) {
   const extent = new THREE.Vector4(xmin, zmin, 1 / (cell * MW), 1 / (cell * MH));
   const half = new THREE.Vector2(0.5 / MW, 0.5 / MH);
   const seaLevel = { value: 1.5 };
-  const env = { heightTex, extent, half, highWater: meta.highWater, tide: seaLevel };
+  const snow = { value: 0 };
+  const env = { settlement, snow, heightTex, extent, half, highWater: meta.highWater, tide: seaLevel };
 
   paint.flipY = false;
   paint.colorSpace = THREE.SRGBColorSpace;
@@ -422,7 +423,7 @@ export function buildWorld(data, { scene, quality = 'medium', exag = 2.5 }) {
       }
     }
   }
-  buildRoute();
+  if (!settlement) buildRoute();
 
   // ------------------------------------------------------------------ buildings and works
 
@@ -440,7 +441,7 @@ export function buildWorld(data, { scene, quality = 'medium', exag = 2.5 }) {
     structures = buildStructures(data, { exag: ground.scale.y, groundY: surfaceY, toon });
     scene.add(structures);
   }
-  placeStructures();
+  if (!settlement) placeStructures();
 
   // ------------------------------------------------------------------ controls for the page
 
@@ -448,8 +449,8 @@ export function buildWorld(data, { scene, quality = 'medium', exag = 2.5 }) {
     ground.scale.y = e;
     trees.place(e);
     routeMats.length = 0;
-    buildRoute();
-    placeStructures();
+    if (!settlement) buildRoute();
+    if (!settlement) placeStructures();
   }
   trees.place(exag);
 
@@ -461,7 +462,7 @@ export function buildWorld(data, { scene, quality = 'medium', exag = 2.5 }) {
   }
 
   return {
-    ground, trees, clouds, sky, route, toon, surfaceY,
+    ground, trees, clouds, sky, route, toon, surfaceY, snow,
     get structures() { return structures; },
     props: makeProps(toon),
     get exag() { return ground.scale.y; },
@@ -725,6 +726,7 @@ function groundMaterial(paint, masks, paintExt, env, { hole = null, townMasks = 
   const fields = FIELD_COLORS.map((c) => new THREE.Color(c));
   const hedge = new THREE.Color('#758d69');
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.uSnow = env.snow;
     shader.uniforms.uMasks = { value: masks };
     shader.uniforms.uPaintExt = { value: paintExt };
     shader.uniforms.uHole = { value: hole ?? new THREE.Vector4() };
@@ -746,7 +748,7 @@ function groundMaterial(paint, masks, paintExt, env, { hole = null, townMasks = 
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vWPos; varying vec3 vWN; varying float vH;
-        uniform sampler2D uHTex; uniform vec4 uHExt; uniform vec2 uHHalf; uniform float uHighWater; uniform float uTide;
+        uniform float uSnow; uniform sampler2D uHTex; uniform vec4 uHExt; uniform vec2 uHHalf; uniform float uHighWater; uniform float uTide;
         uniform sampler2D uMasks; uniform vec4 uPaintExt; uniform vec3 uFields[6]; uniform vec3 uHedge;
         uniform vec4 uHole; uniform sampler2D uTownMasks; uniform sampler2D uTownStreets;
         vec2 h22(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
@@ -795,6 +797,12 @@ function groundMaterial(paint, masks, paintExt, env, { hole = null, townMasks = 
         #ifdef HOLE
           if (vWPos.x > uHole.x + 0.2 && vWPos.x < uHole.z - 0.2 && vWPos.z > uHole.y + 0.2 && vWPos.z < uHole.w - 0.2) discard;
         #endif
+        ${env.settlement ? `
+          float shade = vn(vWPos.xz / 13.0) * 0.6 + vn(vWPos.xz / 2.0) * 0.4;
+          vec3 soil = mix(vec3(0.18,0.23,0.11), vec3(0.33,0.38,0.20), shade);
+          soil = mix(vec3(0.28,0.23,0.17), soil, smoothstep(uTide, uTide + 2.0, vH));
+          diffuseColor.rgb *= mix(soil, vec3(0.78,0.86,0.89) * (0.94 + shade * 0.06), uSnow * smoothstep(uTide, uTide+1.5,vH));
+        ` : `
         vec3 paintCol = texture2D(map, vMapUv).rgb;
         vec3 mk = texture2D(uMasks, (vWPos.xz - uPaintExt.xy) * uPaintExt.zw).rgb;
         float farmland = mk.r;
@@ -940,7 +948,7 @@ function groundMaterial(paint, masks, paintExt, env, { hole = null, townMasks = 
         #ifdef DETAIL
           paintCol = mix(paintCol, groundDetail(paintCol, vWPos.xz, crop, inLot, f, mk), 0.75);
         #endif
-        diffuseColor.rgb *= paintCol;`);
+        diffuseColor.rgb *= paintCol;`}`);
   };
   return m;
 }
