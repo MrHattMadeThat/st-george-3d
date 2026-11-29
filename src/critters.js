@@ -135,10 +135,18 @@ export function makeCritters(scene, toon) {
     const g = new THREE.Group();
     g.name = kind;
     const bits = K.build(g, col, dark, toon);
+    const shins = [];
     const legs = K.legs.map(([x, z]) => {
       const p = new THREE.Group();
       p.position.set(x, K.leg, z);
-      p.add(part(C(K.leg * 0.12, K.leg * 0.09, K.leg, 0, -K.leg / 2, 0, 5), K.feet ?? col, toon));
+      if (kind === 'moose') {
+        const thigh = part(E(1,.12,.34,.15,0,-.22,0),col,toon);
+        const shin = new THREE.Group();
+        shin.position.y = -K.leg * .48;
+        shin.add(part(C(.08,.055,K.leg*.52,0,-K.leg*.26,0),dark,toon),
+          part(E(1,.09,.07,.14,0,-K.leg*.49,.035),'#393431',toon));
+        p.add(thigh,shin); shins.push(shin);
+      } else p.add(part(C(K.leg * 0.12, K.leg * 0.09, K.leg, 0, -K.leg / 2, 0, 5), K.feet ?? col, toon));
       g.add(p);
       return p;
     });
@@ -149,7 +157,7 @@ export function makeCritters(scene, toon) {
     const mouth = new THREE.Group();
     mouth.position.set(0, -0.06, kind === 'goat' ? 0.3 : 0.26);
     bits.head.add(mouth);
-    const c = { kind, g, legs, ...bits, mouth, x: 0, z: 0, heading: 0, act: 'idle', seed: rnd(), gait: rnd(), pace: 0, stride: K.stride * s, legLen: K.leg, ...o };
+    const c = { kind, g, legs, shins, ...bits, mouth, x: 0, z: 0, heading: 0, act: 'idle', seed: rnd(), gait: rnd(), pace: 0, stride: K.stride * s, legLen: K.leg, ...o };
     list.push(c);
     return c;
   }
@@ -178,7 +186,13 @@ export function makeCritters(scene, toon) {
       // legs: diagonal pairs (trot) for four legs, alternate for two
       c.legs.forEach((p, k) => {
         const ph = c.biped ? k * 0.5 : [0, 0.5, 0.5, 0][k];
-        p.rotation.x = Math.sin((c.gait + ph) * TAU) * 0.55 * amp;
+        const swing = (c.gait + ph) * TAU;
+        p.rotation.x = Math.sin(swing) * 0.55 * amp;
+        if (c.shins.length) {
+          const lift = Math.max(0, -Math.cos(swing)) * amp;
+          c.shins[k].rotation.x = (k<2 ? .95 : .55) * lift;
+          p.rotation.x -= .33 * lift;
+        }
       });
       // head and tail
       const act = c.act;
@@ -187,6 +201,7 @@ export function makeCritters(scene, toon) {
       if (act === 'beg' || act === 'bark') hx = -0.3 + (act === 'bark' ? 0.25 * Math.max(0, Math.sin(tt * 9)) : 0);
       if (act === 'hiss') { hx = 0.5; hy = 0; }
       if (act === 'sniff') hx = 0.6 + 0.15 * Math.sin(tt * 7);
+      if (c.kind === 'moose') hx += .12 * Math.sin(c.gait * TAU * 2) * amp;
       c.head.rotation.set(hx, hy, 0);
       if (c.tail) c.tail.rotation.set(act === 'wag' || act === 'beg' || (c.kind === 'dog' && amp > 0.3) ? 0.6 : 0.15, 0, (act === 'wag' || act === 'beg' ? 0.7 : 0.25) * Math.sin(tt * (act === 'wag' || act === 'beg' ? 14 : 2)) + (c.sway ?? 0) * Math.sin(tt * 0.9));
       if (c.wings) { const f = act === 'flap' || act === 'hiss' ? 0.2 + 0.9 * Math.abs(Math.sin(tt * 14)) : 0; c.wings.forEach((w, k) => { w.rotation.z = (k ? -1 : 1) * f; }); }

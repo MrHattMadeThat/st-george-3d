@@ -5,6 +5,7 @@ import { buildWorld } from './world.js';
 import { Crowd } from './people.js';
 import { makeCritters } from './critters.js';
 import { basinBerth } from './landings.js';
+import { timberTexture, boardGeometry, winterTrail, snowySpruces } from './settlement-detail.js';
 import { PLACES } from './places.js';
 
 const clamp = THREE.MathUtils.clamp;
@@ -55,20 +56,27 @@ export async function buildSettlement(canvas) {
   for (const name of ['landing','village','survey','towns','winter','industry']) {
     groups[name] = new THREE.Group(); scene.add(groups[name]);
   }
+  const wood = timberTexture(), shingles = timberTexture(true);
   const materials = new Map();
   function mesh(group, geometry, color, x, y, z) {
     if (!materials.has(color)) materials.set(color,new THREE.MeshToonMaterial({color,gradientMap:world.toon}));
     const obj = new THREE.Mesh(geometry,materials.get(color));
     obj.position.set(x,y,z); group.add(obj); return obj;
   }
-  function box(group,x,y,z,w,h,d,color) {
-    return mesh(group,new THREE.BoxGeometry(w,h,d),color,x,y,z);
+  function box(group,x,y,z,w,h,d,color, surface=wood) {
+    const key=color+surface.uuid;
+    if(!materials.has(key)) materials.set(key,new THREE.MeshToonMaterial({color,map:surface,gradientMap:world.toon}));
+    const obj=new THREE.Mesh(boardGeometry(w,h,d),materials.get(key));
+    obj.position.set(x,y,z); group.add(obj); return obj;
   }
   function cabin(group,x,z,scale=1) {
     const house = new THREE.Group(); group.add(house);
     house.position.set(x,height(x,z)-0.4,z); house.scale.setScalar(scale);
     box(house,0,1.6,0,5,3.5,7,'#956c47');
-    for (const sign of [-1,1]) box(house,sign*1.4,4,0,3.3,0.32,7.8,'#5b5040').rotation.z=-sign*0.5;
+    for (const sign of [-1,1]) box(house,sign*1.4,4,0,3.3,0.32,7.8,'#766958',shingles).rotation.z=-sign*0.5;
+    const gable = new THREE.Shape();
+    gable.moveTo(-2.5,0); gable.lineTo(2.5,0); gable.lineTo(0,1.42); gable.closePath();
+    mesh(house,new THREE.ExtrudeGeometry(gable,{depth:7,bevelEnabled:false}),'#936f50',0,3.3,-3.5);
     box(house,0.7,1.1,3.53,1.1,2,0.12,'#4f4034');
     box(house,-1.3,1.9,3.53,0.85,0.85,0.1,'#c8b78c');
     box(house,1.6,4.1,-2.1,0.8,2.4,0.9,'#817867');
@@ -79,7 +87,25 @@ export async function buildSettlement(canvas) {
   // A shaft and paddles at the early sawmill, with boards stacked beside it.
   const wheel = new THREE.Group(); groups.village.add(wheel);
   wheel.position.set(mill[0]-3.2,height(...mill)+1.5,mill[1]);
-  mesh(wheel,new THREE.CylinderGeometry(1.6,1.6,0.65,16).rotateZ(Math.PI/2),'#735138',0,0,0);
+  for(const side of [-1,1]) {
+    mesh(wheel,new THREE.TorusGeometry(1.5,.12,5,24).rotateY(Math.PI/2),'#735138',side*.37,0,0);
+    for(let k=0;k<4;k++) box(wheel,side*.37,0,0,.14,.17,3,'#8e6747').rotation.x=k*Math.PI/4;
+  }
+  mesh(wheel,new THREE.CylinderGeometry(.24,.24,2.6,10).rotateZ(Math.PI/2),'#654c35',0,0,0);
+  // An upright saw in guides beside the wheel. One turn of the shaft drives one stroke.
+  const carriage = new THREE.Group(); groups.village.add(carriage);
+  carriage.position.set(mill[0]-5.4,height(...mill)+.55,mill[1]);
+  for(const side of [-1,1]) {
+    box(carriage,side*.77,1.3,0,.18,3.5,.26,'#765538');
+    box(carriage,side*.55,.34,0,.21,.27,5.8,'#937651');
+  }
+  const log=mesh(carriage,new THREE.CylinderGeometry(.33,.4,4.8,10).rotateX(Math.PI/2),'#6d533e',0,.76,.65);
+  const sash=new THREE.Group();carriage.add(sash);
+  for(const sign of [-1,1]) {
+    box(sash,sign*.54,0,0,.12,2.08,.14,'#a7855d');
+    box(sash,0,sign,0,1.15,.13,.14,'#936f4b');
+  }
+  mesh(sash,new THREE.BoxGeometry(.045,1.96,.22),'#858983',0,0,0);
   for(let k=0;k<10;k++) {
     const a=k*Math.PI/5;
     box(wheel,0,1.62*Math.cos(a),1.62*Math.sin(a),1.05,0.22,0.42,'#ae8759').rotation.x=a;
@@ -92,9 +118,30 @@ export async function buildSettlement(canvas) {
   }
   const ship = world.props.schooner(); groups.landing.add(ship);
   const skiff = new THREE.Group(); groups.landing.add(skiff);
-  box(skiff,0,0.15,0,1.7,0.28,5.6,'#76563b');
-  for(const side of [-1,1]) box(skiff,side*0.84,0.43,0,0.17,0.5,5.6,'#97724b');
-  for(const end of [-1,1]) box(skiff,0,0.42,end*2.75,1.75,0.48,0.15,'#97724b');
+  // The bow points towards shore (-z). Narrow the bow and stern and flare the sides.
+  const outline = [[0,-3.2],[.77,-2.25],[1.02,-.65],[.95,1.7],[.6,2.75],[-.6,2.75],[-.95,1.7],[-1.02,-.65],[-.77,-2.25]];
+  const floor = new THREE.Shape(outline.map(([x,z])=>new THREE.Vector2(x*.8,-z*.95)));
+  mesh(skiff,new THREE.ShapeGeometry(floor).rotateX(-Math.PI/2),'#70563e',0,.2,0);
+  for(let i=0;i<outline.length;i++) {
+    const [x,z]=outline[i], [nx,nz]=outline[(i+1)%outline.length];
+    const side=box(skiff,(x+nx)/2,.34,(z+nz)/2,Math.hypot(nx-x,nz-z),.62,.12,'#976e47');
+    side.rotation.y=-Math.atan2(nz-z,nx-x);
+  }
+  for(const z of [-1.4,0,1.4]) box(skiff,0,.52,z,1.63,.1,.39,'#b18a60');
+  const oars = [-1,1].map(side=>{
+    const pivot=new THREE.Group(); skiff.add(pivot);pivot.position.set(side*.96,.63,0);
+    box(pivot,side*.65,0,0,2.6,.08,.09,'#b1875a');
+    box(pivot,side*1.77,0,0,.69,.065,.29,'#92693f');
+    return pivot;
+  });
+  const rippleGeometry=new THREE.RingGeometry(.9,1,32).rotateX(-Math.PI/2);
+  const ripples=[-1,1].map(()=>{
+    const ring=new THREE.Mesh(rippleGeometry,new THREE.MeshBasicMaterial({
+      color:'#e0eee5',transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3
+    }));
+    ring.renderOrder=3; groups.landing.add(ring); return ring;
+  });
+  const showTracks=winterTrail(groups.winter,winter,height);
   for(let i=0;i<4;i++) box(groups.landing,shore[0]+5+i%2,height(shore[0]+5+i%2,shore[1]-7-i)+0.45,shore[1]-7-i,1.1,0.9,0.8,'#987343');
   // The episode on snowshoes takes place after provisions run short.
   const shoes = [];
@@ -105,16 +152,7 @@ export async function buildSettlement(canvas) {
   }
   // The granite-era town tree inventory leaves an open townsite here. Restore the
   // forest edge around the winter trail and keep a clear sightline to the runners.
-  for(let i=0;i<42;i++) {
-    const x=winter[0]-35+(i*17.37)%104, z=winter[1]-10-(i*13.13)%39;
-    const y=height(x,z), h=4+(i*1.43)%5;
-    mesh(groups.winter,new THREE.CylinderGeometry(0.12,0.25,h,6),'#6e5742',x,y+h/2,z);
-    for(let tier=0;tier<2;tier++) {
-      const radius=h*(0.29-tier*0.08), top=y+h*(0.67+tier*0.24);
-      mesh(groups.winter,new THREE.ConeGeometry(radius,h*0.67,7),'#375d4d',x,top,z);
-      mesh(groups.winter,new THREE.ConeGeometry(radius*0.84,h*0.56,7),'#e2ece3',x,top+h*0.08,z);
-    }
-  }
+  snowySpruces(groups.winter,winter,height,world.toon);
   const blocks = world.props.scow(); groups.industry.add(blocks);
   blocks.position.set(bx,world.tide,bz);
   for(let k=0;k<3;k++) {
@@ -133,24 +171,45 @@ export async function buildSettlement(canvas) {
     moose.hidden=stage!=='winter';
     let distance=35, offset=[0.75,0.44,0.88];
     if(stage==='landing') {
-      const sail=part(time,0,8), row=part(time,9,19);
-      ship.position.set(bx,world.tide,bz+36*(1-sail)); ship.rotation.y=Math.PI;
-      ship.userData.setSails(sail<1);
-      skiff.position.set(mix(ship.position.x-4,shore[0],row),world.tide,mix(ship.position.z,shore[1]+4,row));
-      for(let i=0;i<4;i++){
-        const board=part(time,6+i*.55,8+i*.55), walk=part(time,19+i,24+i);
-        const x=mix(ship.position.x-1,skiff.position.x+(i%2-0.5)*0.68,board);
-        const z=mix(ship.position.z+1-i,skiff.position.z+1.5-i,board);
-        const tx=mix(x,shore[0]+i*1.5,walk), tz=mix(z,shore[1]-5-i,walk);
-        const deck=mix(world.tide+2.5,world.tide+0.45,board);
-        pose(i,tx,tz,Math.PI,walk>0&&walk<1?'walk':'idle',mix(deck,Math.max(world.tide,height(tx,tz)),walk));
+      const sail=THREE.MathUtils.smoothstep(time,0,8);
+      const row=THREE.MathUtils.smoothstep(time,10,20);
+      const drive=part(time,10,11)*(1-part(time,19,20));
+      const stroke=Math.PI*(time+settlers[0].phase)+settlers[0].seed;
+      const swell=.085*Math.sin(time*1.5);
+      const surge=.17*drive*Math.sin(stroke);
+      for(let i=0;i<oars.length;i++) {
+        const side=i===0?-1:1;
+        oars[i].rotation.y=side*(drive*.63*Math.sin(stroke)+(1-drive)*1.24);
+        oars[i].rotation.z=-side*(.05+drive*(.09+.16*Math.cos(stroke)));
       }
-      pose(4,ship.position.x+1,ship.position.z-6,0,'idle',world.tide+2.4);
+      ship.position.set(bx,world.tide+swell,bz+36*(1-sail)); ship.rotation.y=Math.PI;
+      ship.userData.setSails(sail<1);
+      skiff.position.set(mix(ship.position.x-4,shore[0],row),world.tide+swell*(1-row),mix(ship.position.z,shore[1]+4,row)+surge);
+      const cycle=(stroke/(Math.PI*2)+.25)%1;
+      const catchTime=time-2*cycle;
+      const catchRow=THREE.MathUtils.smoothstep(catchTime,10,20);
+      ripples.forEach((ring,i)=>{
+        ring.visible=catchTime>=10 && catchTime<19.5;
+        ring.position.set(mix(bx-4,shore[0],catchRow)+(i?1:-1)*2.8,world.tide+.12,mix(bz,shore[1]+4,catchRow));
+        ring.scale.setScalar(.17+1.3*cycle);ring.material.opacity=.46*(1-cycle);
+      });
+      for(let i=0;i<4;i++){
+        const board=part(time,6+i*.55,8+i*.55), walk=part(time,20+i,25+i);
+        const x=mix(ship.position.x-1,skiff.position.x+(i===0?0:(i%2-0.5)*0.75),board);
+        const z=mix(ship.position.z+1-i,skiff.position.z+[0,1.4,-1.4,-1.4][i],board);
+        const tx=mix(x,shore[0]+i*1.5,walk), tz=mix(z,shore[1]-5-i,walk);
+        const aboard=board===1 && walk===0;
+        const deck=mix(ship.position.y+2.5,skiff.position.y+.52,board);
+        const action=aboard?(i===0 && drive>0?'row':'sit'):(walk>0&&walk<1?'walk':'idle');
+        pose(i,tx,tz,aboard?0:Math.PI,action,mix(deck,Math.max(world.tide,height(tx,tz)),walk));
+      }
+      pose(4,ship.position.x+1,ship.position.z-6,0,'idle',ship.position.y+2.4);
       target.set(mix(ship.position.x,skiff.position.x,row),world.tide+3,mix(ship.position.z,skiff.position.z,row));
-      distance=mix(42,21,row);
+      distance=mix(42,21,row); offset=[-.93,.55,.52];
     } else if(stage==='winter') {
-      const run=part(time,0,16), x=winter[0]+run*34,z=winter[1]+Math.sin(run*Math.PI)*3;
+      const run=THREE.MathUtils.smoothstep(time,0,16), x=winter[0]+run*34,z=winter[1]+Math.sin(run*Math.PI)*3;
       const heading=Math.atan2(34,3*Math.PI*Math.cos(run*Math.PI));
+      showTracks(run*34);
       Object.assign(moose,{x:x+5,z,heading});
       for(let i=0;i<2;i++) pose(i,x-2-i*2,z+1+i*1.5,heading,run<1?'run':'idle');
       target.set(x+1.2,height(x,z)+1.6,z); distance=21;offset=[-0.2,0.32,1];
@@ -163,7 +222,13 @@ export async function buildSettlement(canvas) {
         const px=x+4+i*2.5,pz=z+7+Math.sin(time*0.28+i)*2;
         pose(i,px,pz,Math.cos(time*.28+i)>0?0:Math.PI,'walk');
       }
-      wheel.rotation.x=time*.7;
+      if(stage==='return'){
+        offset=[-.94,.53,.82];
+        target.x-=3;distance=23;
+      }
+      wheel.rotation.x=time*1.8;
+      sash.position.y=1.48+.35*Math.cos(wheel.rotation.x);
+      log.position.z=.65-1.4*part(time,0,18);
     }
     crowd.update(dt,time,{camera,groundY:height});
     animals.update(dt,time,{camera,groundY:height});

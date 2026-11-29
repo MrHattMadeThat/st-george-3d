@@ -798,10 +798,20 @@ function groundMaterial(paint, masks, paintExt, env, { hole = null, townMasks = 
           if (vWPos.x > uHole.x + 0.2 && vWPos.x < uHole.z - 0.2 && vWPos.z > uHole.y + 0.2 && vWPos.z < uHole.w - 0.2) discard;
         #endif
         ${env.settlement ? `
-          float shade = vn(vWPos.xz / 13.0) * 0.6 + vn(vWPos.xz / 2.0) * 0.4;
-          vec3 soil = mix(vec3(0.18,0.23,0.11), vec3(0.33,0.38,0.20), shade);
-          soil = mix(vec3(0.28,0.23,0.17), soil, smoothstep(uTide, uTide + 2.0, vH));
-          diffuseColor.rgb *= mix(soil, vec3(0.78,0.86,0.89) * (0.94 + shade * 0.06), uSnow * smoothstep(uTide, uTide+1.5,vH));
+          vec2 p = vWPos.xz;
+          gFw = max(fwidth(p.x), fwidth(p.y));
+          float broad = vn(p / 11.0);
+          float grit = (vn(p * 2.3) - 0.5) * lod(1.2);
+          float bank = smoothstep(uTide - 0.3, uTide + 2.3, vH + broad * 0.35);
+          vec3 meadow = mix(vec3(.13,.18,.079), vec3(.34,.35,.16), broad + .26 * grit);
+          vec3 gravel = mix(vec3(.14,.12,.087), vec3(.36,.31,.22), broad + .52 * grit);
+          vec3 soil = mix(gravel, meadow, bank);
+          if (bank < .99 && gFw < .22) soil = mix(soil, pebbles(soil,p,.36,.46), (1.0-bank)*lod(.75)*.36);
+          vec2 drift = vec2(p.x*.65+p.y*.24, p.y*2.4);
+          float ridge = vn(drift + 1.8*vn(p*.32)) - .5;
+          float snowLight = clamp(.43 + .38*broad + .64*ridge*lod(2.0) + .15*grit, 0.0, 1.0);
+          vec3 snow = mix(vec3(.48,.62,.71),vec3(.91,.94,.91),snowLight);
+          diffuseColor.rgb *= mix(soil,snow,uSnow*bank);
         ` : `
         vec3 paintCol = texture2D(map, vMapUv).rgb;
         vec3 mk = texture2D(uMasks, (vWPos.xz - uPaintExt.xy) * uPaintExt.zw).rgb;
