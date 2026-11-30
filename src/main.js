@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { loadData } from './data.js';
-import { buildWorld } from './world.js';
+import { buildWorld, DEFAULT_RELIEF } from './world.js';
 import { PRESETS, WORK_STOPS, SOURCES, buildLabels, locate } from './places.js';
 import { buildJourney } from './journey.js';
 import { buildLife } from './life.js';
@@ -83,6 +83,7 @@ try {
 const tramLayout = tramwayLayout(data);
 data.clearings = tramLayout.clearings;
 Object.assign(data.meta.structures, { tramQuarry: tramLayout.quarry, tramPlatform: tramLayout.platform, tramShed: tramLayout.shed });
+$('opt-exag').value = DEFAULT_RELIEF;
 const world = buildWorld(data, { scene, quality, exag: +$('opt-exag').value });
 const labels = buildLabels(data, scene, showPlace);
 const life = buildLife({ scene, data, world, camera });

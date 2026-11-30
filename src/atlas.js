@@ -62,6 +62,7 @@ export async function openAtlas(lesson) {
   const tools = document.createElement('div');
   tools.className = 'scene-tools';
   tools.innerHTML = `<a class="plaque home-link" href="${home}">Title menu</a><button class="plaque" data-pause></button><button class="plaque" data-replay>Replay scene</button><button class="plaque" data-journal aria-controls="journal" aria-expanded="true">Hide guide</button>
+    <span class="falls-sites" hidden><button class="plaque" data-site="gorge">Inside the Gorge</button><button class="plaque" data-site="mill">Early sawmill</button></span>
     <span class="settlement-sites" hidden><button class="plaque" data-site="peninsula">St. George · peninsula</button><button class="plaque" data-site="falls">Magaguadavic · falls</button></span>`;
   caption.before(tools);
   const pause = tools.querySelector('[data-pause]');
@@ -107,7 +108,9 @@ export async function openAtlas(lesson) {
     if (stage !== stop.scene) {
       stage = stop.scene; world.setStage(stage);
       tools.querySelector('.settlement-sites').hidden = stage !== 'towns';
+      tools.querySelector('.falls-sites').hidden = stage !== 'return';
       if (stage === 'towns') visit('peninsula');
+      if (stage === 'return') visit('gorge');
     }
     caption.textContent = stop.caption;
     const selected = answers.get(index), correct = selected === stop.answer;

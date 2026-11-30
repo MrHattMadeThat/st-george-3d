@@ -238,6 +238,45 @@ const ROOFS = ['#4d4a48', '#5a4636', '#6b5a4a', '#3f4650', '#5c5652'];
 
 // ------------------------------------------------------------------ the stage's structures
 
+export function buildGorgeBanks(data, {exag,groundY,toon}) {
+  const group = new THREE.Group();
+  group.name = 'Gorge scenery';
+  const {meta} = data, S = meta.structures;
+  const mat = new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toon});
+  // Fractured rock banks give the Gorge a visible depth and silhouette.
+  // Photo: Martin (2013), printed p.16 (c.1890s); form reference, not a measured 1874 survey.
+  if (meta.gorge) {
+    const rocks=[];
+    for (let i=4;i<meta.gorge.length-4;i++) {
+      const [x,z]=meta.gorge[i], a=meta.gorge[i-1], b=meta.gorge[i+1];
+      const dx=b[0]-a[0], dz=b[1]-a[1], len=Math.hypot(dx,dz);
+      for (const side of [-1,1]) {
+        const rx=x-side*dz/len*19, rz=z+side*dx/len*19;
+        for (let layer=0;layer<2;layer++) {
+          const rock = new THREE.IcosahedronGeometry(1,0).scale(6+(i%3),3.5+layer*1.5,5).rotateY(i*1.73);
+          rock.translate(rx,data.heightAt(rx,rz)*exag-2-layer*3,rz);
+          rocks.push(tint(rock,['#777769','#888577','#666c61'][i%3]));
+        }
+      }
+    }
+    const banks = new THREE.Mesh(merge(rocks),mat);
+    banks.name = 'Gorge rock banks'; group.add(banks);
+  }
+
+  // ---- the old white pine by the Gorge
+  if (S.oldPine) {
+    const { x, z } = S.oldPine;
+    const clump = (r, px, py, pz, c) => tint(new THREE.IcosahedronGeometry(r, 0).scale(1.6, 0.45, 1.1).translate(px, py, pz), c);
+    const geo = merge([cyl(0.7, 1.1, 30, 0, 0, 0, '#5d4029', 6),
+      clump(6, 3, 30, 0, '#3f6e46'), clump(5, 5.5, 24, 1, '#3a6641'), clump(4.5, 4, 18, -1.5, '#467a4c'), clump(3.6, 2, 33, -0.5, '#467a4c'),
+      cyl(0.25, 0.4, 6, 0, 22, 0, '#5d4029', 5).rotateZ(-1.1).translate(2, 5, 0)]);
+    const pine = new THREE.Mesh(geo,mat);
+    pine.name = 'old white pine'; pine.position.set(x,groundY(x,z)-1,z); pine.rotation.y=.6; group.add(pine);
+  }
+
+  return group;
+}
+
 export function buildStructures(data, { exag, groundY, toon }) {
   const group = new THREE.Group();
   group.name = 'structures';
@@ -436,35 +475,6 @@ export function buildStructures(data, { exag, groundY, toon }) {
     const geo = merge([box(10.4, 10, 16.4, 0, -9.4, 0, GRANITE), box(10, 7, 16, 0, 0, 0, '#a4382c'), gableEnds(10, 16, 7, 3.4, '#a4382c'),
       gableRoof(10, 16, 7, 3.4, '#4d4a48'), windows(10, 16, [1.5, 4.5], '#f2efe6', true)]);
     add(geo, x, baseY(x, z, rot, 10, 16), z, rot + Math.PI / 2, 'The Red Store');
-  }
-
-  // Fractured rock banks give the Gorge a visible depth and silhouette.
-  // Photo: Martin (2013), printed p.16 (c.1890s); form reference, not a measured 1874 survey.
-  if (meta.gorge) {
-    const rocks=[];
-    for (let i=4;i<meta.gorge.length-4;i++) {
-      const [x,z]=meta.gorge[i], a=meta.gorge[i-1], b=meta.gorge[i+1];
-      const dx=b[0]-a[0], dz=b[1]-a[1], len=Math.hypot(dx,dz);
-      for (const side of [-1,1]) {
-        const rx=x-side*dz/len*19, rz=z+side*dx/len*19;
-        for (let layer=0;layer<2;layer++) {
-          const rock = new THREE.IcosahedronGeometry(1,0).scale(6+(i%3),3.5+layer*1.5,5).rotateY(i*1.73);
-          rock.translate(rx,data.heightAt(rx,rz)*exag-2-layer*3,rz);
-          rocks.push(tint(rock,['#777769','#888577','#666c61'][i%3]));
-        }
-      }
-    }
-    group.add(new THREE.Mesh(merge(rocks),mat));
-  }
-
-  // ---- the old white pine by the Gorge
-  if (S.oldPine) {
-    const { x, z } = S.oldPine;
-    const clump = (r, px, py, pz, c) => tint(new THREE.IcosahedronGeometry(r, 0).scale(1.6, 0.45, 1.1).translate(px, py, pz), c);
-    const geo = merge([cyl(0.7, 1.1, 30, 0, 0, 0, '#5d4029', 6),
-      clump(6, 3, 30, 0, '#3f6e46'), clump(5, 5.5, 24, 1, '#3a6641'), clump(4.5, 4, 18, -1.5, '#467a4c'), clump(3.6, 2, 33, -0.5, '#467a4c'),
-      cyl(0.25, 0.4, 6, 0, 22, 0, '#5d4029', 5).rotateZ(-1.1).translate(2, 5, 0)]);
-    add(geo, x, h(x, z) - 1, z, 0.6, 'old white pine');
   }
 
   // ---- the quarry: a stepped red granite face cut into the slope, a derrick and the landing

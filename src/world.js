@@ -8,12 +8,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { buildStructures, makeProps } from './structures.js';
+import { buildGorgeBanks, buildStructures, makeProps } from './structures.js';
 
 const SEABED_FLOOR = -60;
 const BASE = -80;
 
-export function buildWorld(data, { scene, quality = 'medium', exag = 2.5, settlement = false }) {
+export const DEFAULT_RELIEF = 2;
+
+export function buildWorld(data, { scene, quality = 'medium', exag = DEFAULT_RELIEF, settlement = false }) {
   const { meta, height, water, paint, masks, town } = data;
   const T = meta.town;
   const townRect = new THREE.Vector4(T.x0, T.z0, T.x1, T.z1);
@@ -38,7 +40,7 @@ export function buildWorld(data, { scene, quality = 'medium', exag = 2.5, settle
   const half = new THREE.Vector2(0.5 / MW, 0.5 / MH);
   const seaLevel = { value: 1.5 };
   const snow = { value: 0 };
-  const env = { settlement, snow, heightTex, extent, half, highWater: meta.highWater, tide: seaLevel };
+  const env = { paint, settlement, snow, heightTex, extent, half, highWater: meta.highWater, tide: seaLevel };
 
   paint.flipY = false;
   paint.colorSpace = THREE.SRGBColorSpace;
@@ -438,10 +440,13 @@ export function buildWorld(data, { scene, quality = 'medium', exag = 2.5, settle
       scene.remove(structures);
       structures.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
     }
-    structures = buildStructures(data, { exag: ground.scale.y, groundY: surfaceY, toon });
+    const options = { exag: ground.scale.y, groundY: surfaceY, toon };
+    const banks = buildGorgeBanks(data, options);
+    structures = settlement ? banks : buildStructures(data, options);
+    if (!settlement) structures.add(banks);
     scene.add(structures);
   }
-  if (!settlement) placeStructures();
+  placeStructures();
 
   // ------------------------------------------------------------------ controls for the page
 
@@ -450,7 +455,7 @@ export function buildWorld(data, { scene, quality = 'medium', exag = 2.5, settle
     trees.place(e);
     routeMats.length = 0;
     if (!settlement) buildRoute();
-    if (!settlement) placeStructures();
+    placeStructures();
   }
   trees.place(exag);
 
@@ -722,10 +727,11 @@ function groundMaterial(paint, masks, paintExt, env, { hole = null, townMasks = 
   masks.colorSpace = THREE.NoColorSpace;
   for (const t of [townMasks, townStreets]) if (t) { t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; }
   const m = new THREE.MeshLambertMaterial({ map: paint });
-  m.defines = { ...(hole ? { HOLE: 1 } : {}), ...(townMasks ? { TOWN: 1 } : {}), ...(detail ? { DETAIL: 1 } : {}) };
+  m.defines = { ...(env.settlement ? { SETTLEMENT: 1 } : {}), ...(hole ? { HOLE: 1 } : {}), ...(townMasks ? { TOWN: 1 } : {}), ...(detail ? { DETAIL: 1 } : {}) };
   const fields = FIELD_COLORS.map((c) => new THREE.Color(c));
   const hedge = new THREE.Color('#758d69');
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.uLandscape = { value: env.paint };
     shader.uniforms.uSnow = env.snow;
     shader.uniforms.uMasks = { value: masks };
     shader.uniforms.uPaintExt = { value: paintExt };
@@ -748,7 +754,7 @@ function groundMaterial(paint, masks, paintExt, env, { hole = null, townMasks = 
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vWPos; varying vec3 vWN; varying float vH;
-        uniform float uSnow; uniform sampler2D uHTex; uniform vec4 uHExt; uniform vec2 uHHalf; uniform float uHighWater; uniform float uTide;
+        uniform sampler2D uLandscape; uniform float uSnow; uniform sampler2D uHTex; uniform vec4 uHExt; uniform vec2 uHHalf; uniform float uHighWater; uniform float uTide;
         uniform sampler2D uMasks; uniform vec4 uPaintExt; uniform vec3 uFields[6]; uniform vec3 uHedge;
         uniform vec4 uHole; uniform sampler2D uTownMasks; uniform sampler2D uTownStreets;
         vec2 h22(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
@@ -797,26 +803,20 @@ function groundMaterial(paint, masks, paintExt, env, { hole = null, townMasks = 
         #ifdef HOLE
           if (vWPos.x > uHole.x + 0.2 && vWPos.x < uHole.z - 0.2 && vWPos.z > uHole.y + 0.2 && vWPos.z < uHole.w - 0.2) discard;
         #endif
-        ${env.settlement ? `
-          vec2 p = vWPos.xz;
-          gFw = max(fwidth(p.x), fwidth(p.y));
-          float broad = vn(p / 11.0);
-          float grit = (vn(p * 2.3) - 0.5) * lod(1.2);
-          float bank = smoothstep(uTide - 0.3, uTide + 2.3, vH + broad * 0.35);
-          vec3 meadow = mix(vec3(.13,.18,.079), vec3(.34,.35,.16), broad + .26 * grit);
-          vec3 gravel = mix(vec3(.14,.12,.087), vec3(.36,.31,.22), broad + .52 * grit);
-          vec3 soil = mix(gravel, meadow, bank);
-          if (bank < .99 && gFw < .22) soil = mix(soil, pebbles(soil,p,.36,.46), (1.0-bank)*lod(.75)*.36);
-          vec2 drift = vec2(p.x*.65+p.y*.24, p.y*2.4);
-          float ridge = vn(drift + 1.8*vn(p*.32)) - .5;
-          float snowLight = clamp(.43 + .38*broad + .64*ridge*lod(2.0) + .15*grit, 0.0, 1.0);
-          vec3 snow = mix(vec3(.48,.62,.71),vec3(.91,.94,.91),snowLight);
-          diffuseColor.rgb *= mix(soil,snow,uSnow*bank);
-        ` : `
-        vec3 paintCol = texture2D(map, vMapUv).rgb;
+        vec2 landscapeUV = (vWPos.xz - uPaintExt.xy) * uPaintExt.zw;
+        #if defined(SETTLEMENT) && defined(TOWN)
+          vec3 paintCol = texture2D(uLandscape, landscapeUV).rgb;
+        #else
+          vec3 paintCol = texture2D(map, vMapUv).rgb;
+        #endif
         vec3 mk = texture2D(uMasks, (vWPos.xz - uPaintExt.xy) * uPaintExt.zw).rgb;
         float farmland = mk.r;
-        #ifdef TOWN
+        #ifdef SETTLEMENT
+          farmland = 0.0;
+          #ifdef TOWN
+            mk.g = max(mk.g, texture2D(uTownMasks, vMapUv).b);
+          #endif
+        #elif defined(TOWN)
           // the masks hold distances (0.5 on the edge, 8 m from 0 to 1), so edges come out crisp
           // between the 2.5 m pixels; a little noise keeps them from looking ruled
           vec3 tm = texture2D(uTownMasks, vMapUv).rgb; // street edge, yard edge, rock
@@ -926,7 +926,7 @@ function groundMaterial(paint, masks, paintExt, env, { hole = null, townMasks = 
           fl = mix(fl, fl * vec3(0.7, 0.76, 0.8), wet * 0.85);
           paintCol = mix(paintCol, fl, tidal);
         }
-        #ifdef TOWN
+        #if defined(TOWN) && !defined(SETTLEMENT)
         {
           vec2 tp = vWPos.xz;
           // yards: mown grass, a kitchen garden left as painted, a worn path by the door
@@ -958,7 +958,15 @@ function groundMaterial(paint, masks, paintExt, env, { hole = null, townMasks = 
         #ifdef DETAIL
           paintCol = mix(paintCol, groundDetail(paintCol, vWPos.xz, crop, inLot, f, mk), 0.75);
         #endif
-        diffuseColor.rgb *= paintCol;`}`);
+        #ifdef SETTLEMENT
+          if (uSnow > 0.0) {
+            vec2 p = vWPos.xz;
+            float ridge = vn(vec2(p.x*.65+p.y*.24,p.y*2.4)+1.8*vn(p*.32))-.5;
+            vec3 snow = mix(vec3(.48,.62,.71),vec3(.91,.94,.91),clamp(.43+.38*vn(p/11.0)+.64*ridge*lod(2.0),0.0,1.0));
+            paintCol = mix(paintCol,snow,uSnow*smoothstep(uTide,uTide+2.0,vH)*smoothstep(.25,.7,vWN.y));
+          }
+        #endif
+        diffuseColor.rgb *= paintCol;`);
   };
   return m;
 }

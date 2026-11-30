@@ -113,8 +113,9 @@ export const PRESETS = [
 
 // Close-up stops for watching people at work. `target` and `from` can read the map data.
 const bearingOf = (rot, turn = 0) => (((Math.atan2(Math.sin(rot), -Math.cos(rot)) * 180) / Math.PI) + turn + 360) % 360;
+export const GORGE_VIEW = { key:'g', name:'Inside the Gorge', blurb:'Rock walls, white water and the old pine', target:d=>({x:-55,z:-125}), dist:185, tilt:34, from:145 };
 export const WORK_STOPS = [
-  { key:'g', name:'Inside the Gorge', blurb:'Rock walls, white water and the old pine', target:d=>({x:-55,z:-125}), dist:185, tilt:34, from:145 },
+  GORGE_VIEW,
   { key: 't', name: 'The quarry tramway', blurb: 'Sleds, the loading derrick and the railcars', target: (d) => { const { tramQuarry: q, tramPlatform: p } = d.meta.structures; return { x: p.x * 0.7 + q.x * 0.3, z: p.z * 0.7 + q.z * 0.3 }; }, dist: 125, tilt: 27, from: (d) => bearingOf(d.meta.structures.tramPlatform.rot, 32) },
   { key: 'q', name: 'The quarrymen', blurb: 'Drilling, splitting and the horse derrick', structure: 'quarry', dist: 58, tilt: 32, from: (d) => bearingOf(d.meta.structures.quarry.rot, 25) },
   { key: 'w', name: 'The stonecutters’ yard', blurb: 'Mallets, chisels and polishing', target: (d) => ({ x: d.meta.route.cart[0][0], z: d.meta.route.cart[0][1] }), dist: 70, tilt: 38, from: (d) => bearingOf(d.meta.structures.mill.rot, 120) },

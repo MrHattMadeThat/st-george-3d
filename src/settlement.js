@@ -6,7 +6,7 @@ import { Crowd } from './people.js';
 import { makeCritters } from './critters.js';
 import { basinBerth } from './landings.js';
 import { timberTexture, boardGeometry, winterTrail, snowySpruces } from './settlement-detail.js';
-import { PLACES } from './places.js';
+import { GORGE_VIEW, PLACES } from './places.js';
 
 const clamp = THREE.MathUtils.clamp;
 const mix = THREE.MathUtils.lerp;
@@ -41,10 +41,11 @@ export async function buildSettlement(canvas, {cover=false} = {}) {
     {pts:[winter,[winter[0]+40,winter[1]+8]],r:16},
     {pts:[[peninsula.x-32,peninsula.z],[peninsula.x+30,peninsula.z+12]],r:18}
   ];
-  const world = buildWorld(data,{scene, quality:low?'low':'medium', exag:1, settlement:true});
+  const world = buildWorld(data,{scene, quality:low?'low':'medium', settlement:true});
   world.trees.setFraction(low ? 0.45 : 0.8);
   world.setTide(2.8);
-  const height = (x,z) => data.heightAt(x,z);
+  const height = (x,z) => data.heightAt(x,z)*world.exag;
+  const waterY = world.tide*world.exag;
   const crowd = new Crowd(5,world.toon);
   scene.add(crowd.group);
   const settlers = ['#71463c','#465c66','#736442','#495540','#634c40'].map((coat,i) =>
@@ -154,10 +155,10 @@ export async function buildSettlement(canvas, {cover=false} = {}) {
   // forest edge around the winter trail and keep a clear sightline to the runners.
   snowySpruces(groups.winter,winter,height,world.toon);
   const blocks = world.props.scow(); groups.industry.add(blocks);
-  blocks.position.set(bx,world.tide,bz);
+  blocks.position.set(bx,waterY,bz);
   for(let k=0;k<3;k++) {
     const block = world.props.block(); groups.industry.add(block);
-    block.position.set(bx,world.tide+1.45,bz-4+k*3.5);
+    block.position.set(bx,waterY+1.45,bz-4+k*3.5);
   }
   const durations={landing:30,return:18,survey:15,winter:19,towns:15,industry:18};
   let stage, time=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches, site='peninsula', following=true;
@@ -182,15 +183,15 @@ export async function buildSettlement(canvas, {cover=false} = {}) {
         oars[i].rotation.y=side*(drive*.63*Math.sin(stroke)+(1-drive)*1.24);
         oars[i].rotation.z=-side*(.05+drive*(.09+.16*Math.cos(stroke)));
       }
-      ship.position.set(bx,world.tide+swell,bz+36*(1-sail)); ship.rotation.y=Math.PI;
+      ship.position.set(bx,waterY+swell,bz+36*(1-sail)); ship.rotation.y=Math.PI;
       ship.userData.setSails(sail<1);
-      skiff.position.set(mix(ship.position.x-4,shore[0],row),world.tide+swell*(1-row),mix(ship.position.z,shore[1]+4,row)+surge);
+      skiff.position.set(mix(ship.position.x-4,shore[0],row),waterY+swell*(1-row),mix(ship.position.z,shore[1]+4,row)+surge);
       const cycle=(stroke/(Math.PI*2)+.25)%1;
       const catchTime=time-2*cycle;
       const catchRow=THREE.MathUtils.smoothstep(catchTime,10,20);
       ripples.forEach((ring,i)=>{
         ring.visible=catchTime>=10 && catchTime<19.5;
-        ring.position.set(mix(bx-4,shore[0],catchRow)+(i?1:-1)*2.8,world.tide+.12,mix(bz,shore[1]+4,catchRow));
+        ring.position.set(mix(bx-4,shore[0],catchRow)+(i?1:-1)*2.8,waterY+.12,mix(bz,shore[1]+4,catchRow));
         ring.scale.setScalar(.17+1.3*cycle);ring.material.opacity=.46*(1-cycle);
       });
       for(let i=0;i<4;i++){
@@ -201,10 +202,10 @@ export async function buildSettlement(canvas, {cover=false} = {}) {
         const aboard=board===1 && walk===0;
         const deck=mix(ship.position.y+2.5,skiff.position.y+.52,board);
         const action=aboard?(i===0 && drive>0?'row':'sit'):(walk>0&&walk<1?'walk':'idle');
-        pose(i,tx,tz,aboard?0:Math.PI,action,mix(deck,Math.max(world.tide,height(tx,tz)),walk));
+        pose(i,tx,tz,aboard?0:Math.PI,action,mix(deck,Math.max(waterY,height(tx,tz)),walk));
       }
       pose(4,ship.position.x+1,ship.position.z-6,0,'idle',ship.position.y+2.4);
-      target.set(mix(ship.position.x,skiff.position.x,row),world.tide+3,mix(ship.position.z,skiff.position.z,row));
+      target.set(mix(ship.position.x,skiff.position.x,row),waterY+3,mix(ship.position.z,skiff.position.z,row));
       distance=mix(42,21,row); offset=[-.93,.55,.52];
     } else if(stage==='winter') {
       const run=THREE.MathUtils.smoothstep(time,0,16), x=winter[0]+run*34,z=winter[1]+Math.sin(run*Math.PI)*3;
@@ -216,7 +217,7 @@ export async function buildSettlement(canvas, {cover=false} = {}) {
     } else {
       const atPeninsula=stage==='towns' && site==='peninsula';
       const [x,z]=atPeninsula?[peninsula.x,peninsula.z]:stage==='industry'?[bx,bz]:mill;
-      target.set(x,stage==='industry'?world.tide+2:height(x,z)+2,z);
+      target.set(x,stage==='industry'?waterY+2:height(x,z)+2,z);
       distance=atPeninsula?52:stage==='industry'?44:32;
       if(stage!=='industry') for(let i=0;i<4;i++) {
         const px=x+4+i*2.5,pz=z+7+Math.sin(time*0.28+i)*2;
@@ -229,6 +230,13 @@ export async function buildSettlement(canvas, {cover=false} = {}) {
       wheel.rotation.x=time*1.8;
       sash.position.y=1.48+.35*Math.cos(wheel.rotation.x);
       log.position.z=.65-1.4*part(time,0,18);
+    }
+    if ((stage==='return' && site==='gorge') || (stage==='towns' && site==='falls')) {
+      const {x,z}=GORGE_VIEW.target(data);
+      target.set(x,Math.max(world.surfaceY(x,z),waterY),z);
+      const tilt=THREE.MathUtils.degToRad(GORGE_VIEW.tilt), bearing=THREE.MathUtils.degToRad(GORGE_VIEW.from);
+      distance=GORGE_VIEW.dist;
+      offset=[Math.sin(bearing)*Math.cos(tilt),Math.sin(tilt),-Math.cos(bearing)*Math.cos(tilt)];
     }
     crowd.update(dt,time,{camera,groundY:height});
     animals.update(dt,time,{camera,groundY:height});
@@ -245,7 +253,7 @@ export async function buildSettlement(canvas, {cover=false} = {}) {
     controls.update(); updateActors(0); following=true;
   }
   function setStage(name) {
-    stage=name; time=paused?(name==='landing'?22:5):0; site='peninsula';
+    stage=name; time=paused?(name==='landing'?22:5):0; site=name==='return'?'gorge':'peninsula';
     for(const [key,group] of Object.entries(groups)) group.visible=key===name || (key==='village' && ['return','survey','towns','industry'].includes(name));
     world.snow.value=name==='winter'?1:0;
     resetCamera();
@@ -290,8 +298,8 @@ export async function buildSettlement(canvas, {cover=false} = {}) {
       const narrow=camera.aspect<1;
       const angle=.99+Math.sin(drift*.047)*.13;
       const distance=narrow?Math.max(80,46/camera.aspect):68;
-      controls.target.set(ship.position.x,world.tide+9,ship.position.z);
-      camera.position.set(ship.position.x+Math.sin(angle)*distance,world.tide+19,ship.position.z+Math.cos(angle)*distance);
+      controls.target.set(ship.position.x,waterY+9,ship.position.z);
+      camera.position.set(ship.position.x+Math.sin(angle)*distance,waterY+19,ship.position.z+Math.cos(angle)*distance);
       controls.update();world.update(paused?0:dt);renderer.render(scene,camera);return;
     }
     if(!paused)time=Math.min(time+dt,durations[stage]);
