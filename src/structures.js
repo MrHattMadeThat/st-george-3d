@@ -841,7 +841,17 @@ export function makeProps(toon) {
     const stowed = new THREE.Mesh(furled, mat); stowed.name = 'furled sails'; stowed.visible = false;
     const ship = new THREE.Group();
     ship.name = 'schooner';
-    ship.add(hullMesh, sails, stowed);
+    // Standing rigging stays in place when the canvas is furled.
+    const ropes = [0,3.2,20, 0,23.7,5.5, 0,23.7,5.5, 0,25.6,-4.5];
+    for (const [z, top] of [[5.5,23.7],[-4.5,25.6]]) {
+      for (const side of [-1,1]) for (const aft of [1.1,2.8]) {
+        ropes.push(0,top,z, side*3.1,2.7,z-aft);
+      }
+    }
+    const lines = new THREE.BufferGeometry();
+    lines.setAttribute('position',new THREE.Float32BufferAttribute(ropes,3));
+    const rigging = new THREE.LineSegments(lines,new THREE.LineBasicMaterial({color:'#514937',transparent:true,opacity:.72}));
+    ship.add(hullMesh, sails, stowed, rigging);
     ship.userData.setSails = (on) => { sails.visible = on; stowed.visible = !on; };
     return ship;
   };

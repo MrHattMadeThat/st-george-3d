@@ -19,18 +19,33 @@
 
 /* One set of tactile controls across the atlas, the map, and journey playback. */
 :is(.plaque, #btn-expand, #btn-tramway, #j-play, #j-stop, #mb-story, #mb-skip, #w-journey, #w-explore, #cap-play, #mb-play) {
-  --frame-face:linear-gradient(165deg,#354c41,#20372f 78%);
+  --frame-face:linear-gradient(165deg,#483b30,#28211d 78%);
   color:var(--frame-text); background:var(--paint-grain),var(--frame-face);
   border:2px solid; border-color:var(--frame-light) var(--frame-shade) var(--frame-shade) var(--frame-wood);
   box-shadow:var(--frame-bevel); border-radius:3px; text-decoration:none; cursor:pointer;
 }
 :is(.plaque, #btn-expand, #btn-tramway, #j-play, #j-stop, #mb-story, #mb-skip, #w-journey, #w-explore, #cap-play, #mb-play):hover:not(:disabled) {
-  --frame-face:linear-gradient(155deg,#476552,#294236); color:#fff7df;
+  --frame-face:linear-gradient(155deg,#5e4c3b,#382c23); color:#fff7df;
 }
 :is(.plaque, #btn-expand, #btn-tramway, #j-play, #j-stop, #mb-story, #mb-skip, #w-journey, #w-explore, #cap-play, #mb-play):active:not(:disabled) {
-  transform:translateY(2px); box-shadow:inset 0 2px 3px #13281bb3,0 0 0 1px var(--frame-ink);
+  transform:translateY(2px); box-shadow:inset 0 2px 3px #271c13b3,0 0 0 1px var(--frame-ink);
 }
 .plaque:focus-visible { outline:3px solid #cf8830; outline-offset:3px; }
 .plaque:disabled { opacity:.52; cursor:default; }
 #panel { background:var(--paint-grain),var(--paper); border-color:#90795b; }
 #panel .panes { background:var(--paint-grain),var(--card); }
+
+/* Compact game controls float directly over the granite landscape. */
+#masthead { inset:12px auto auto 14px; height:auto; padding:0; gap:8px; width:fit-content; align-items:center; background:none; border:0; box-shadow:none; }
+#masthead :is(.era-control,#btn-home) { position:static; margin:0; padding:8px 12px; border:2px solid; border-color:var(--frame-light) var(--frame-shade) var(--frame-shade) var(--frame-wood); background:var(--paint-grain),var(--frame-face); color:var(--frame-text); font:650 .93rem var(--serif); letter-spacing:0; text-transform:none; box-shadow:var(--frame-bevel); }
+#panel { top:64px; border:2px solid #886a4d; border-radius:2px; }
+#panel header { color:#fff1dd; background:var(--paint-grain),#342c25; }
+#panel header :is(.eyebrow,.icon-btn,h1) { color:#f1dfbe; }
+#mapctl { top:14px; }
+#view-title,body.collapsed #view-title { top:70px; }
+#btn-expand { top:63px; }
+#panel .tram-card, #panel .stops button.active { background:var(--paint-grain),#413529; }
+#panel .tram-card :is(p,small),#panel .stops button.active .stop-blurb { color:#e5d9c5; }
+@media(max-width:700px){ #panel {top:59px;} body.collapsed #view-title {top:112px;} }
+
+body.starting > :not(script) { visibility:hidden; }

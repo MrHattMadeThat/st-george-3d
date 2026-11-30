@@ -9,14 +9,13 @@
   <link rel="stylesheet" href="/src/overhaul.css" />
   <link rel="stylesheet" href="/src/interface.css" />
 </head>
-<body>
+<body class="starting">
   <div id="stage" aria-label="3D map of St. George and area"></div>
 
-  <header id="masthead">
-    <a class="brand" href="?" aria-label="Choose a St. George era"><span class="brand-mark">SG</span><span>ST. GEORGE<small>THE GRANITE COAST</small></span></a>
-    <a class="era-control" href="?">Choose era · <strong>Granite Town, 1874–76</strong></a>
-    <button type="button" id="btn-home">↗ <span>Overview</span></button>
-  </header>
+  <nav id="masthead" aria-label="Map controls">
+    <a class="plaque era-control" href="?">Title menu</a>
+    <button class="plaque" type="button" id="btn-home">Map overview</button>
+  </nav>
   <div id="view-title"><span class="eyebrow">EXPLORE THE GRANITE COAST</span><h2 id="view-name">A town shaped by stone.</h2><p id="view-description">From the quarry ledges to the Bay of Fundy.</p></div>
   <button type="button" id="btn-exit-clean">Return to explorer</button>
   <aside id="panel">

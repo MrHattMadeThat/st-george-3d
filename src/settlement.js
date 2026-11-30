@@ -12,7 +12,7 @@ const clamp = THREE.MathUtils.clamp;
 const mix = THREE.MathUtils.lerp;
 const part = (time, start, end) => clamp((time - start) / (end - start), 0, 1);
 
-export async function buildSettlement(canvas) {
+export async function buildSettlement(canvas, {cover=false} = {}) {
   const data = await loadData();
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#d9ecf2', 30000, 90000);
@@ -253,13 +253,47 @@ export async function buildSettlement(canvas) {
   function resize() {
     const {width,height:h}=canvas.getBoundingClientRect();
     renderer.setSize(Math.max(1,width),Math.max(1,h),false);
-    camera.aspect=width/Math.max(1,h);camera.updateProjectionMatrix();
+    camera.aspect=width/Math.max(1,h);
+    // Compose the scene in the visible space beside (or above) the game HUD.
+    const journal=document.getElementById('journal');
+    const panel=journal && !journal.hidden ? journal.getBoundingClientRect() : null;
+    const narrow=width<=820 && !(h<=490 && width/h>1.4);
+    if(panel) journal.parentElement.style.setProperty('--journal-height',panel.height+'px');
+    const dx=cover?(narrow?0:-width*.18):(!narrow && panel ? panel.width*.5 : 0);
+    const dy=cover?(narrow?h*.20:0):(narrow && panel ? panel.height*.47 : 0);
+    camera.setViewOffset(width,h,dx,dy,width,h);
+    camera.updateProjectionMatrix();
   }
-  new ResizeObserver(resize).observe(canvas); resize(); setStage('landing');
+  const observer=new ResizeObserver(resize);
+  observer.observe(canvas);
+  const journal=document.getElementById('journal');
+  if(journal) observer.observe(journal);
+  resize(); setStage('landing');
+  let drift=0;
+  if(cover){
+    controls.enabled=false;
+    sun.color.set('#ffdfa5');
+    sun.position.set(-360,220,260);
+    world.sky.material.uniforms.uHorizon.value.set('#ead6bc');
+    world.sky.material.uniforms.uTop.value.set('#789caf');
+    scene.fog.color.set('#e3d3ba');
+    scene.fog.near=350;scene.fog.far=7800;
+  }
   let last=performance.now();
   renderer.setAnimationLoop(now=>{
     const dt=document.hidden?0:Math.min(0.12,(now-last)/1000); last=now;
     if(document.hidden)return;
+    if(cover){
+      if(!paused)drift+=dt;
+      time=2+Math.sin(drift*.085)*1.4;
+      updateActors(paused?0:dt);
+      const narrow=camera.aspect<1;
+      const angle=.99+Math.sin(drift*.047)*.13;
+      const distance=narrow?Math.max(80,46/camera.aspect):68;
+      controls.target.set(ship.position.x,world.tide+9,ship.position.z);
+      camera.position.set(ship.position.x+Math.sin(angle)*distance,world.tide+19,ship.position.z+Math.cos(angle)*distance);
+      controls.update();world.update(paused?0:dt);renderer.render(scene,camera);return;
+    }
     if(!paused)time=Math.min(time+dt,durations[stage]);
     updateActors(paused?0:dt);
     if(following){camera.position.add(target).sub(previous);controls.target.copy(target);}
@@ -267,7 +301,7 @@ export async function buildSettlement(canvas) {
     controls.update();world.update(paused?0:dt);renderer.render(scene,camera);
   });
   return {
-    setStage, get paused(){return paused;},
+    setStage, reframe:resize, get paused(){return paused;},
     toggle(){paused=!paused;},
     replay(){time=0;paused=false;resetCamera();},
     visit(place){site=place;resetCamera();}
